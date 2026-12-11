@@ -1,0 +1,23 @@
+# secrets & local data
+backend/.env
+backend/data/
+*.db
+*.keystore
+!android-app/android/app/debug.keystore
+# python
+.venv/
+.venv-linux/
+__pycache__/
+*.pyc
+.pytest_cache/
+# node / android
+node_modules/
+android-app/android/.gradle/
+android-app/android/build/
+android-app/android/app/build/
+android-app/android/local.properties
+android-app/android/.kotlin/
+*.apk
+*.aab
+dist/
+.DS_Store

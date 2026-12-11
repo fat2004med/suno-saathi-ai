@@ -1,0 +1,29 @@
+# Optional: run the backend with PostgreSQL using Docker (not required on the
+# 8 GB laptop; SQLite is used by default). Usage: docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: suno_saathi
+      POSTGRES_USER: suno
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-db-password}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U suno -d suno_saathi"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://suno:${POSTGRES_PASSWORD:-change-me-db-password}@db:5432/suno_saathi
+      STORAGE_DIR: /data/storage
+    volumes: [storage:/data]
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  storage:

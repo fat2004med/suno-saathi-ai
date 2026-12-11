@@ -1,0 +1,6 @@
+# Optional extras. Install only what you use:
+#   pip install -r requirements-optional.txt
+psycopg[binary]>=3.2      # PostgreSQL (production)
+cryptography>=44          # encrypt stored audio at rest (STORAGE_ENCRYPTION_KEY)
+gradio_client>=1.5        # CLONE_PROVIDER=gradio_space (experimental)
+# faster-whisper>=1.1     # STT_PROVIDER=faster_whisper (local CPU, ~0.5-1.5 GB model download)

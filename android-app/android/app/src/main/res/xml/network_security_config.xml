@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The development backend runs on your own laptop over plain HTTP (USB with
+  "adb reverse" or the same Wi-Fi). Cleartext is therefore allowed so the app can
+  reach it. For any internet-facing deployment put the backend behind HTTPS and
+  set the server address in the app to https://...
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
