@@ -76,7 +76,13 @@ class Settings(BaseSettings):
 
     # Standard assistant TTS: "edge_tts" (free Microsoft neural voices incl. Urdu),
     # "test_tone" (offline test signal) or "disabled" (phone uses its own TTS)
-    tts_provider: Literal["edge_tts", "test_tone", "disabled"] = "edge_tts"
+    tts_provider: Literal["gemini", "edge_tts", "test_tone", "disabled"] = "edge_tts"
+    # Google Gemini (free key at https://aistudio.google.com/apikey). Used for TTS
+    # when TTS_PROVIDER=gemini; edge_tts is used automatically if Gemini fails.
+    gemini_api_key: str = ""
+    gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
+    gemini_voice_female: str = "Kore"
+    gemini_voice_male: str = "Charon"
     tts_voice_female_ur: str = "ur-PK-UzmaNeural"
     tts_voice_male_ur: str = "ur-PK-AsadNeural"
     tts_voice_female_en: str = "en-US-JennyNeural"

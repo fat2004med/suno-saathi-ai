@@ -149,6 +149,66 @@ class EdgeTTSProvider(VoiceProvider):
         return SynthResult(buf.getvalue(), "audio/mpeg", self.name, v, False)
 
 
+class GeminiTTSProvider(VoiceProvider):
+    """Google Gemini text-to-speech: natural Urdu (incl. Roman Urdu) and English.
+    Free tier with daily limits; falls back to edge-tts if Gemini is unavailable."""
+
+    name = "gemini"
+    url = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+    def is_configured(self):
+        if not self.s.gemini_api_key:
+            return False, "GEMINI_API_KEY is not set (free key: https://aistudio.google.com/apikey)."
+        return True, f"{self.s.gemini_tts_model} (fallback: edge-tts)"
+
+    @staticmethod
+    def _instruction(language: str, speed: float) -> str:
+        pace = "slowly and clearly" if speed < 0.95 else "a little quickly" if speed > 1.1 else "at a natural pace"
+        if language in ("ur", "roman_ur", "pa"):
+            return f"Read the following aloud in natural, warm Pakistani Urdu, {pace}. Pronounce Roman Urdu words as Urdu, and English words naturally"
+        return f"Read the following aloud in clear, warm, natural English, {pace}"
+
+    async def _gemini(self, text, gender, language, speed) -> SynthResult:
+        import base64
+        import re as _re
+
+        voice = self.s.gemini_voice_male if gender == "male" else self.s.gemini_voice_female
+        body = {
+            "contents": [{"parts": [{"text": f"{self._instruction(language, speed)}:\n{text}"}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+            },
+        }
+        try:
+            async with httpx.AsyncClient(timeout=60) as c:
+                r = await c.post(self.url.format(model=self.s.gemini_tts_model),
+                                 headers={"x-goog-api-key": self.s.gemini_api_key}, json=body)
+        except httpx.HTTPError as e:
+            raise ProviderError(self.name, "Could not reach Gemini.") from e
+        if r.status_code == 429:
+            raise ProviderError(self.name, "Gemini voice free quota reached.")
+        if r.status_code >= 400:
+            raise ProviderError(self.name, f"Gemini voice error {r.status_code}: {r.text[:160]}")
+        try:
+            part = next(p for p in r.json()["candidates"][0]["content"]["parts"] if "inlineData" in p)
+            pcm = base64.b64decode(part["inlineData"]["data"])
+            m = _re.search(r"rate=(\d+)", part["inlineData"].get("mimeType", ""))
+            rate = int(m.group(1)) if m else 24000
+        except (KeyError, IndexError, StopIteration, ValueError) as e:
+            raise ProviderError(self.name, "Gemini returned no audio.") from e
+        x = np.frombuffer(pcm[: len(pcm) // 2 * 2], dtype="<i2").astype(np.float32) / 32768.0
+        return SynthResult(to_wav_bytes(x, rate), "audio/wav", self.name, f"Gemini {voice}", False)
+
+    async def synthesize_speech(self, text, *, gender="female", language="ur", speed=1.0, pitch=0, voice=None):
+        if self.is_configured()[0]:
+            try:
+                return await self._gemini(text, gender, language, speed)
+            except ProviderError:
+                pass  # fall back to edge-tts below
+        return await EdgeTTSProvider(self.s).synthesize_speech(text, gender=gender, language=language, speed=speed, pitch=pitch)
+
+
 class DisabledTTSProvider(VoiceProvider):
     name = "disabled"
 
@@ -380,7 +440,7 @@ class ElevenLabsCloneProvider(VoiceProvider):
 
 
 # =========================================================== registry
-_STANDARD = {"edge_tts": EdgeTTSProvider, "test_tone": TestToneProvider, "disabled": DisabledTTSProvider}
+_STANDARD = {"gemini": GeminiTTSProvider, "edge_tts": EdgeTTSProvider, "test_tone": TestToneProvider, "disabled": DisabledTTSProvider}
 _CLONE = {
     "test": TestCloneProvider,
     "http_endpoint": HttpEndpointCloneProvider,

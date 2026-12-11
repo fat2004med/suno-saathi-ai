@@ -121,3 +121,38 @@ def test_storage_encryption(monkeypatch):
     assert b"secret audio" not in (s.storage_dir / rel).read_bytes()
     assert storage.read_bytes(rel, True) == b"secret audio bytes"
     storage.delete(rel)
+
+
+def test_gemini_tts_and_fallback(monkeypatch):
+    import base64
+
+    import numpy as np
+
+    from app.voice.providers import GeminiTTSProvider, SynthResult
+
+    s = get_settings().model_copy(update={"gemini_api_key": "g-key"})
+    pcm = (np.sin(np.arange(2400) / 5) * 8000).astype("<i2").tobytes()
+
+    def ok(req):
+        assert req.headers["x-goog-api-key"] == "g-key"
+        assert b"Pakistani Urdu" in req.content
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [
+            {"inlineData": {"mimeType": "audio/L16;codec=pcm;rate=24000", "data": base64.b64encode(pcm).decode()}}]}}]})
+
+    _MockClient.handler = ok
+    monkeypatch.setattr(httpx, "AsyncClient", _MockClient)
+    r = asyncio.run(GeminiTTSProvider(s).synthesize_speech("Assalam o Alaikum", language="roman_ur"))
+    assert r.provider == "gemini" and r.audio[:4] == b"RIFF" and r.mime_type == "audio/wav"
+
+    # quota exhausted -> edge-tts fallback is used
+    _MockClient.handler = lambda req: httpx.Response(429, json={})
+    called = {}
+
+    async def fake_edge(self, text, **kw):
+        called["edge"] = True
+        return SynthResult(b"ID3", "audio/mpeg", "edge_tts", "x", False)
+
+    from app.voice import providers
+    monkeypatch.setattr(providers.EdgeTTSProvider, "synthesize_speech", fake_edge)
+    r = asyncio.run(GeminiTTSProvider(s).synthesize_speech("Salam"))
+    assert called["edge"] and r.provider == "edge_tts"
