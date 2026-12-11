@@ -109,7 +109,8 @@ def test_openai_compatible_llm(monkeypatch):
 
 
 def test_storage_encryption(monkeypatch):
-    from cryptography.fernet import Fernet
+    fernet = pytest.importorskip("cryptography.fernet")
+    Fernet = fernet.Fernet
 
     from app.services import storage
 
