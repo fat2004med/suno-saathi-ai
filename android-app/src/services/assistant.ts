@@ -4,7 +4,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import { ApiError, errorMessage } from '../api/client';
-import { Conversations } from '../api/endpoints';
+import { Conversations, Speech } from '../api/endpoints';
 import { navigateToTarget } from '../navigation/navRef';
 import { useApp } from '../store/app';
 import { useAuth } from '../store/auth';
@@ -68,13 +68,23 @@ export function useAssistantConversation(initialId?: string) {
           convRef.current = c.id;
           setConversationId(c.id);
         }
-        const turn = await Conversations.send(convRef.current!, text, app.autoSpeak && !app.preferDeviceVoice);
-        const reply: Message = { ...turn.reply, audio: turn.audio, aiLabel: turn.ai_label };
+        // Text first (fast); the voice is generated afterwards so the reply appears immediately.
+        const turn = await Conversations.send(convRef.current!, text, false);
+        const reply: Message = { ...turn.reply, audio: null, aiLabel: turn.ai_label };
         const notices = turn.notices.map(n => localMsg('notice', n));
-        if (turn.audio_error && app.autoSpeak) notices.push(localMsg('notice', `Server voice unavailable (${turn.audio_error}). Using the phone's voice.`));
         push(turn.user_message, ...notices, reply);
         handleIntent(turn.intent);
-        if (app.autoSpeak) speakReply(reply.text, turn.audio, reply.language);
+        if (app.autoSpeak) {
+          if (app.preferDeviceVoice) speakWithDevice(reply.text, reply.language);
+          else {
+            Speech.speak(reply.text, null, 'assistant', reply.language as any)
+              .then(audio => {
+                setMessages(prev => prev.map(m => (m.id === reply.id ? { ...m, audio } : m)));
+                speakReply(reply.text, audio, reply.language);
+              })
+              .catch(() => speakWithDevice(reply.text, reply.language));
+          }
+        }
       } catch (e) {
         if (e instanceof ApiError && (e.code === 'offline' || e.code === 'timeout')) {
           await sendOffline(text, 'The server could not be reached — answered offline instead.');

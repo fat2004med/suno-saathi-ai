@@ -6,6 +6,7 @@ import { useApp } from '../store/app';
 
 let timer: ReturnType<typeof setInterval> | null = null;
 let checking = false;
+let failures = 0; // only show Offline after 2 failed checks in a row
 
 export async function checkConnection(): Promise<void> {
   if (checking) return;
@@ -21,10 +22,12 @@ export async function checkConnection(): Promise<void> {
     }
     if (app.connection === 'offline') app.setConnection('connecting');
     const status = await System.status();
+    failures = 0;
     const aiOk = status.llm.configured && !status.llm.is_test_mode;
     app.setConnection(aiOk ? 'online' : 'ai_unavailable', status, aiOk ? null : 'AI model not configured (test mode).');
   } catch (e: any) {
-    app.setConnection('offline', undefined, e?.message || 'Server unreachable.');
+    failures += 1;
+    if (failures >= 2 || app.connection === 'connecting') app.setConnection('offline', undefined, e?.message || 'Server unreachable.');
   } finally {
     checking = false;
   }

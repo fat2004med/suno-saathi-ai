@@ -55,7 +55,9 @@ async def upload_memory(
         get_owned_profile(db, user, profile_id)
     data = await read_upload(file, 50 * 1024 * 1024)
     try:
-        x, sr, _ = decode_to_mono(data, target_sr=8000, max_seconds=4 * 3600)
+        import asyncio
+
+        x, sr, _ = await asyncio.to_thread(decode_to_mono, data, 8000, 4 * 3600)
     except AudioValidationError as e:
         raise AppError(422, e.code, e.message) from e
     rel, enc = storage.save_bytes(user.id, "memories", data, ext)

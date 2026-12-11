@@ -170,7 +170,9 @@ async def upload_sample(
     data = await read_upload(file)
     s = get_settings()
     try:
-        rep, _ = analyze(data, max_seconds=s.max_audio_seconds, min_seconds=s.min_sample_seconds)
+        import asyncio
+
+        rep, _ = await asyncio.to_thread(analyze, data, s.max_audio_seconds, s.min_sample_seconds)
     except AudioValidationError as e:
         raise AppError(422, e.code, e.message) from e
     rel, enc = storage.save_bytes(user.id, "samples", data, ext)

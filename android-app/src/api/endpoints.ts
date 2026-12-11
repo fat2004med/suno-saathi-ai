@@ -36,7 +36,7 @@ export const Auth = {
 
 export const System = {
   health: () => api<{ status: string; database: boolean; version: string }>('/health', { auth: false, timeoutMs: 6000 }),
-  status: () => api<SystemStatus>('/api/system/status', { auth: false, timeoutMs: 8000 }),
+  status: () => api<SystemStatus>('/api/system/status', { auth: false, timeoutMs: 15000 }),
 };
 
 export interface ConsentInput {

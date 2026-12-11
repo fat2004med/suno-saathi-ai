@@ -6,6 +6,7 @@ securely -> 9 test synthesis -> 10 wait for the user to approve or discard.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import numpy as np
@@ -53,7 +54,7 @@ async def run_processing_job(job_id: str) -> None:
         for s in samples:
             data = storage.read_bytes(s.file_path, s.encrypted)
             try:
-                rep, x = analyze(data, max_seconds=900, min_seconds=1)
+                rep, x = await asyncio.to_thread(analyze, data, 900, 1)
             except AudioValidationError as e:
                 log.info("skip sample %s: %s", s.id, e.message)
                 continue
@@ -64,7 +65,7 @@ async def run_processing_job(job_id: str) -> None:
         _update(db, job, "preparing", 45, "Removing unusable parts and preparing reference audio")
         analysed.sort(key=lambda t: (t[0].quality_score, t[0].speech_seconds), reverse=True)
         best_rep, best_x, best_sample = analysed[0]
-        ref = prepare_reference(best_x, TARGET_SR, best_rep.segments)
+        ref = await asyncio.to_thread(prepare_reference, best_x, TARGET_SR, best_rep.segments)
         total_speech = sum(r.speech_seconds for r, _, _ in analysed)
         notes: list[str] = []
         if total_speech < 6:

@@ -9,7 +9,7 @@ on:
       server_url:
         description: "Default server address baked into the APK (changeable in the app)"
         required: false
-        default: "http://192.168.1.10:8000"
+        default: "http://192.168.1.12:8000"
   push:
     paths: ["android-app/**", "backend/**", ".github/workflows/android-apk.yml"]
 
@@ -45,7 +45,7 @@ jobs:
       - name: Set default server address
         working-directory: android-app
         env:
-          SERVER_URL: ${{ github.event.inputs.server_url || 'http://192.168.1.10:8000' }}
+          SERVER_URL: ${{ github.event.inputs.server_url || 'http://192.168.1.12:8000' }}
         run: |
           printf '{ "serverUrl": "%s" }\n' "$SERVER_URL" > src/generated/serverConfig.json
           cat src/generated/serverConfig.json

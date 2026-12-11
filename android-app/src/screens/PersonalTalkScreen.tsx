@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError, errorMessage } from '../api/client';
-import { Conversations, Profiles } from '../api/endpoints';
+import { Conversations, Profiles, Speech } from '../api/endpoints';
 import { Avatar, Banner, Button, Loading, Row, T } from '../components/ui';
 import { AISimulationBanner, MessageBubble, MicButton, Waveform } from '../components/voice';
 import type { ScreenProps } from '../navigation/types';
@@ -46,12 +46,23 @@ export function PersonalTalkScreen({ navigation, route }: ScreenProps<'PersonalT
     }
     setSending(true);
     try {
-      const turn = await Conversations.send(convId, text, autoSpeak);
+      // Text first, then the voice (so replies appear without waiting for audio).
+      const turn = await Conversations.send(convId, text, false);
       const notices = turn.notices.map(n => localMsg('notice', n));
-      if (turn.audio_error) notices.push(localMsg('notice', `Voice unavailable: ${turn.audio_error} (showing text only).`));
-      setMessages(m => [...m, turn.user_message, ...notices, { ...turn.reply, audio: turn.audio, aiLabel: turn.ai_label }]);
-      if (autoSpeak && turn.audio) speakReply(turn.reply.text, turn.audio);
-      else if (autoSpeak && turn.reply.safety_flag === 'crisis') speakWithDevice(turn.reply.text, turn.reply.language);
+      const reply = { ...turn.reply, audio: null, aiLabel: turn.ai_label };
+      setMessages(m => [...m, turn.user_message, ...notices, reply]);
+      if (autoSpeak) {
+        const crisis = turn.reply.safety_flag === 'crisis'; // safety replies never use the loved one's voice
+        Speech.speak(reply.text, crisis ? null : profileId, crisis ? 'assistant' : 'personal_talk', reply.language as any)
+          .then(audio => {
+            setMessages(m => m.map(x => (x.id === reply.id ? { ...x, audio } : x)));
+            speakReply(reply.text, audio, reply.language);
+          })
+          .catch(e => {
+            if (crisis) speakWithDevice(reply.text, reply.language);
+            else setMessages(m => [...m, localMsg('notice', `Voice unavailable: ${errorMessage(e)} (showing text only).`)]);
+          });
+      }
     } catch (e) {
       setErr(e instanceof ApiError && e.code === 'conversation_ended' ? 'This conversation has ended.' : errorMessage(e));
     } finally {
