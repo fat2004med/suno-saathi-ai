@@ -60,7 +60,7 @@ Edit `backend\.env` in Notepad, then restart the backend. All keys stay on the l
 # Real AI conversations (free Groq key)
 LLM_PROVIDER=openai_compatible
 LLM_API_KEY=gsk_...
-LLM_MODEL=llama-3.3-70b-versatile
+LLM_MODEL=openai/gpt-oss-120b
 
 # Server speech recognition (Whisper; reuses LLM_API_KEY if STT_API_KEY is empty)
 STT_PROVIDER=openai_compatible

@@ -62,9 +62,9 @@ class Settings(BaseSettings):
     llm_provider: Literal["openai_compatible", "rule_based"] = "rule_based"
     llm_base_url: str = "https://api.groq.com/openai/v1"
     llm_api_key: str = ""
-    llm_model: str = "llama-3.3-70b-versatile"
+    llm_model: str = "openai/gpt-oss-120b"
     llm_timeout_seconds: float = 45.0
-    llm_max_tokens: int = 400
+    llm_max_tokens: int = 1024
 
     # STT: "openai_compatible" (Groq Whisper free tier), "faster_whisper" (local, optional)
     #      or "disabled"

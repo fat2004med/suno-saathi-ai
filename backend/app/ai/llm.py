@@ -68,6 +68,9 @@ class OpenAICompatibleLLM(LLMProvider):
             "temperature": temperature,
             "max_tokens": self.s.llm_max_tokens,
         }
+        if "gpt-oss" in self.s.llm_model:
+            # reasoning models: keep thinking short so the reply fits the token budget
+            body["reasoning_effort"] = "low"
         url = self.s.llm_base_url.rstrip("/") + "/chat/completions"
         try:
             async with httpx.AsyncClient(timeout=self.s.llm_timeout_seconds) as c:
@@ -80,6 +83,8 @@ class OpenAICompatibleLLM(LLMProvider):
             raise ProviderError(self.name, "The AI service rejected the API key. Check LLM_API_KEY.", retryable=False)
         if r.status_code == 429:
             raise ProviderError(self.name, "The free AI quota is temporarily used up (rate limit). Please try again shortly.")
+        if r.status_code == 404 or (r.status_code == 400 and "model" in r.text.lower()):
+            raise ProviderError(self.name, f"The AI model '{self.s.llm_model}' is not available at this provider. Set LLM_MODEL in backend/.env to a current model.", retryable=False)
         if r.status_code >= 400:
             raise ProviderError(self.name, f"AI service error ({r.status_code}).")
         try:

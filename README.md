@@ -24,7 +24,7 @@ docs/          SETUP, ARCHITECTURE, API, TROUBLESHOOTING, PRIVACY
 | Accounts, profiles, consent, permissions, privacy center | ✅ | ✅ | ✅ |
 | Reminders, notes, offline commands (Urdu/Roman Urdu/English) | ✅ | ✅ | ✅ |
 | Original voice memories (upload, record, play, download offline) | ✅ | ✅ | ✅ |
-| AI conversations | basic rule-based replies | ✅ Llama 3.3 70B | ✅ |
+| AI conversations | basic rule-based replies | ✅ GPT-OSS 120B | ✅ |
 | Server speech recognition (Whisper, Urdu) | phone recognizer | ✅ | ✅ |
 | Urdu neural assistant voices (Uzma / Asad) | ✅ (internet needed) | ✅ | ✅ |
 | Voice cloning | workflow runs, speech uses a standard voice labelled "not a clone" | same | ✅ real cloned voice |
