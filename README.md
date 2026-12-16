@@ -10,6 +10,14 @@ docs/          SETUP, ARCHITECTURE, API, TROUBLESHOOTING, PRIVACY
 *.bat          Double-click launchers for Windows
 ```
 
+## Demo video
+
+[![Suno Saathi AI demo video](docs/demo/demo-poster.jpg)](docs/demo/SunoSaathiAI-demo.mp4)
+
+▶ **[Watch the 65-second demo (MP4)](docs/demo/SunoSaathiAI-demo.mp4)**: assistant, reminders, Voice Studio, Apno Se Baat, offline mode and the privacy center. On the file page, click **View raw** or the download button to play it.
+
+The video is an animated walkthrough of the app's screens and flows, not a screen recording. Its Urdu narration is an AI-generated voice, cloned with consent from the project creator's own voice (ElevenLabs). The animation script is in [`docs/demo/render_demo_video.py`](docs/demo/render_demo_video.py).
+
 ## Quick start (Windows 10)
 
 1. Install **Python 3.12**, **Node.js 22 LTS** and **Android Studio**. Open Android Studio once and finish the setup wizard. Full steps are in [docs/SETUP.md](docs/SETUP.md).
@@ -26,14 +34,14 @@ docs/          SETUP, ARCHITECTURE, API, TROUBLESHOOTING, PRIVACY
 | Original voice memories (upload, record, play, download offline) | ✅ | ✅ | ✅ |
 | AI conversations | basic rule-based replies | ✅ GPT-OSS 120B | ✅ |
 | Server speech recognition (Whisper, Urdu) | phone recognizer | ✅ | ✅ |
-| Urdu neural assistant voices (Uzma / Asad) | ✅ (internet needed) | ✅ | ✅ |
+| Urdu neural assistant voices (Uzma / Asad, or Gemini with a free key) | ✅ (internet needed) | ✅ | ✅ |
 | Voice cloning | workflow runs, speech uses a standard voice labelled "not a clone" | same | ✅ real cloned voice |
 
 Every AI-generated voice is labelled as AI. Personal Talk always shows an **AI SIMULATION** banner, never claims to be the real person, and does not invent memories. If a message suggests a risk of self-harm, the app stops the role-play and shows Pakistani helplines.
 
 ## Tests
 
-- Backend: `cd backend && .venv\Scripts\python -m pytest` (43 tests)
+- Backend: `cd backend && .venv\Scripts\python -m pytest` (44 tests)
 - App: `cd android-app && npx tsc --noEmit && npx jest`
 
 ## Licence notes
